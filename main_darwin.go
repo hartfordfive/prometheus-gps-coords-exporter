@@ -27,21 +27,24 @@ var enableSpeedTest bool
 var speedTestInterval int
 
 var (
-	parseLock     sync.Mutex
-	latitudeGauge = prometheus.NewGauge(prometheus.GaugeOpts{
-		Name: "gps_latitude",
-		Help: "Current latitude reported via NMEA",
-	})
+	parseLock sync.Mutex
+	gpsGauge  = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "gps",
+			Help: "Current GPS measurement reported via NMEA",
+		},
+		[]string{"measurement_type"},
+	)
 
-	longitudeGauge = prometheus.NewGauge(prometheus.GaugeOpts{
-		Name: "gps_longitude",
-		Help: "Current longitude reported via NMEA",
-	})
+	// longitudeGauge = prometheus.NewGauge(prometheus.GaugeOpts{
+	// 	Name: "gps_longitude",
+	// 	Help: "Current longitude reported via NMEA",
+	// })
 
-	altitudeGauge = prometheus.NewGauge(prometheus.GaugeOpts{
-		Name: "gps_altitude_meters",
-		Help: "Current altitude (MSL, meters) reported via NMEA",
-	})
+	// altitudeGauge = prometheus.NewGauge(prometheus.GaugeOpts{
+	// 	Name: "gps_altitude_meters",
+	// 	Help: "Current altitude (MSL, meters) reported via NMEA",
+	// })
 
 	connectionUpload = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "connection_upload_speed_bytes",
@@ -131,9 +134,9 @@ func init() {
 	flag.IntVar(&speedTestInterval, "speed-test-interval", 1800, "Interval of speed test in seconds")
 	flag.Parse()
 
-	prometheus.MustRegister(latitudeGauge)
-	prometheus.MustRegister(longitudeGauge)
-	prometheus.MustRegister(altitudeGauge)
+	prometheus.MustRegister(gpsGauge)
+	//prometheus.MustRegister(longitudeGauge)
+	//prometheus.MustRegister(altitudeGauge)
 	if enableSpeedTest {
 		prometheus.MustRegister(connectionUpload)
 		prometheus.MustRegister(connectionDownload)
@@ -193,16 +196,16 @@ func parseNMEASentence(sentence string) {
 		altStr := fields[9]
 
 		if lat, err := parseNMEACoordinate(latStr, latDir); err == nil && !math.IsNaN(lat) {
-			latitudeGauge.Set(lat)
+			gpsGauge.WithLabelValues("latitude").Set(lat)
 		}
 
 		if lon, err := parseNMEACoordinate(lonStr, lonDir); err == nil && !math.IsNaN(lon) {
-			longitudeGauge.Set(lon)
+			gpsGauge.WithLabelValues("longitude").Set(lon)
 		}
 
 		var alt float64
 		if _, err := fmt.Sscanf(altStr, "%f", &alt); err == nil {
-			altitudeGauge.Set(alt)
+			gpsGauge.WithLabelValues("altitude").Set(alt)
 		}
 
 	case strings.Contains(fields[0], "GPRMC"):
@@ -217,11 +220,11 @@ func parseNMEASentence(sentence string) {
 		lonStr, lonDir := fields[5], fields[6]
 
 		if lat, err := parseNMEACoordinate(latStr, latDir); err == nil && !math.IsNaN(lat) {
-			latitudeGauge.Set(lat)
+			gpsGauge.WithLabelValues("latitude").Set(lat)
 		}
 
 		if lon, err := parseNMEACoordinate(lonStr, lonDir); err == nil && !math.IsNaN(lon) {
-			longitudeGauge.Set(lon)
+			gpsGauge.WithLabelValues("longitude").Set(lon)
 		}
 
 	default:

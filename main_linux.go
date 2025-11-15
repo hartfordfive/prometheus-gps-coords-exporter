@@ -4,13 +4,12 @@ package main
 
 import (
 	"bufio"
+	"flag"
 	"fmt"
 	"log"
 	"math"
 	"net"
 	"net/http"
-	//"regexp"
-	"flag"
 	"os"
 	"strconv"
 	"strings"
